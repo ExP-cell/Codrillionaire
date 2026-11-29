@@ -1,0 +1,20 @@
+# Auto-detect text files and normalize line endings to LF on commit
+* text=auto eol=lf
+
+# Keep Windows batch files as CRLF so run.bat works after cloning on Windows
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Treat binary assets as binary (no line-ending conversion)
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+
+# GitHub language stats — mark generated/vendor files so they don't skew the stats
+package-lock.json linguist-generated=true
+*.lock         linguist-generated=true
+.next/**       linguist-vendored=true
+node_modules/** linguist-vendored=true
