@@ -1,9 +1,8 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { Question, LifelineState, MCQQuestion } from '@/types/game';
+import { Question, MCQQuestion, PRIZE_LADDER } from '@/types/game';
 import { DEFAULT_QUESTIONS } from '@/data/defaultQuestions';
-import { getSettings, DEFAULT_SETTINGS, UserSettings } from '@/utils/settingsStorage';
 import { sounds } from '@/utils/soundEffects';
 import {
   DAILY_QUESTION_COUNT,
@@ -23,11 +22,11 @@ import { MCQCard } from '@/components/MCQCard';
 import { FillBlankCard } from '@/components/FillBlankCard';
 import { CodeChallengeCard } from '@/components/CodeChallengeCard';
 import { AiHintModal } from '@/components/AiHintModal';
-import { SettingsModal } from '@/components/SettingsModal';
-import { VictoryModal } from '@/components/VictoryModal';
-import { GameOverModal } from '@/components/GameOverModal';
+import { GameResultsModal } from '@/components/GameResultsModal';
 
-import { CalendarDays, Trophy, Code, CheckCircle2 } from 'lucide-react';
+import { CalendarDays, Trophy, Code, CheckCircle2, XCircle } from 'lucide-react';
+
+const TIMER_DURATION = 90; // hardcoded 90 seconds
 
 export default function CodrillionApp() {
   // Daily question pool for today (seeded by GMT+8 date)
@@ -46,22 +45,23 @@ export default function CodrillionApp() {
   });
   const [eliminatedOptions, setEliminatedOptions] = useState<number[]>([]);
 
-  // Settings & Sound (initialized with defaults to avoid SSR hydration mismatch)
-  const [settings, setSettings] = useState<UserSettings>(DEFAULT_SETTINGS);
+  // Sound
   const [soundMuted, setSoundMuted] = useState<boolean>(false);
 
-  // Timer
-  const [timeRemaining, setTimeRemaining] = useState<number>(settings.timerDuration || 90);
+  // Timer (always enabled, hardcoded 90s)
+  const [timeRemaining, setTimeRemaining] = useState<number>(TIMER_DURATION);
   const [isTimerRunning, setIsTimerRunning] = useState<boolean>(false);
 
   // Daily countdown display (countdown to GMT+8 midnight)
   const [dailyCountdown, setDailyCountdown] = useState<string>('--:--:--');
 
+  // Game state tracking
+  const [correctCount, setCorrectCount] = useState<number>(0);
+  const [wrongQuestionIndices, setWrongQuestionIndices] = useState<number[]>([]);
+  const [questionResults, setQuestionResults] = useState<Record<number, 'correct' | 'wrong'>>({});
+
   // Modals
-  const [showSettings, setShowSettings] = useState<boolean>(false);
-  const [showVictory, setShowVictory] = useState<boolean>(false);
-  const [showGameOver, setShowGameOver] = useState<boolean>(false);
-  const [failedTier, setFailedTier] = useState<number>(1);
+  const [showGameResults, setShowGameResults] = useState<boolean>(false);
 
   // AI Hint Modal
   const [showAiHint, setShowAiHint] = useState<boolean>(false);
@@ -81,10 +81,7 @@ export default function CodrillionApp() {
 
   // ─── Init daily questions ───────────────────────────────────────────────────
   useEffect(() => {
-    const loaded = getSettings();
-    setSettings(loaded);
     setSoundMuted(sounds.getMuted());
-    setTimeRemaining(loaded.timerDuration || 90);
 
     const today = getGMT8DateString();
     setTodayDate(today);
@@ -119,9 +116,9 @@ export default function CodrillionApp() {
     return () => clearInterval(interval);
   }, []);
 
-  // ─── Question timer ─────────────────────────────────────────────────────────
+  // ─── Question timer (always enabled) ───────────────────────────────────────
   useEffect(() => {
-    if (!settings.timerEnabled || !isTimerRunning || showVictory || showGameOver) return;
+    if (!isTimerRunning || showGameResults) return;
 
     const interval = setInterval(() => {
       setTimeRemaining((prev) => {
@@ -129,8 +126,8 @@ export default function CodrillionApp() {
           clearInterval(interval);
           setIsTimerRunning(false);
           sounds.playWrong();
-          setFailedTier(currentTier);
-          setShowGameOver(true);
+          // Timer ran out = wrong answer, auto-continue
+          handleTimerExpired();
           return 0;
         }
         return prev - 1;
@@ -138,13 +135,61 @@ export default function CodrillionApp() {
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [settings.timerEnabled, isTimerRunning, showVictory, showGameOver, currentTier]);
+  }, [isTimerRunning, showGameResults, currentIndex]);
+
+  // ─── Timer expired handler ──────────────────────────────────────────────────
+  const handleTimerExpired = useCallback(() => {
+    // Mark current question as wrong
+    setWrongQuestionIndices((prev) => [...prev, currentIndex]);
+    setQuestionResults((prev) => ({ ...prev, [currentIndex]: 'wrong' }));
+
+    const nextIndex = currentIndex + 1;
+    const updatedCompleted = [...dailyProgress.completedQuestionIds, currentQuestion?.id ?? ''];
+
+    if (nextIndex >= DAILY_QUESTION_COUNT || nextIndex >= dailyQuestions.length) {
+      // Game over — show results
+      const updated: DailyProgress = {
+        completedQuestionIds: updatedCompleted,
+        currentIndex: nextIndex,
+        isComplete: true,
+        won: false,
+      };
+      setDailyProgress(updated);
+      saveDailyProgress(updated);
+
+      // Small delay so the user sees the timeout feedback
+      setTimeout(() => {
+        setShowGameResults(true);
+      }, 1500);
+    } else {
+      // Move to next question after a delay
+      const updated: DailyProgress = {
+        completedQuestionIds: updatedCompleted,
+        currentIndex: nextIndex,
+        isComplete: false,
+        won: false,
+      };
+      setDailyProgress(updated);
+      saveDailyProgress(updated);
+
+      setTimeout(() => {
+        setCurrentIndex(nextIndex);
+        setCurrentQuestion(dailyQuestions[nextIndex]);
+        setEliminatedOptions([]);
+        setTimeRemaining(TIMER_DURATION);
+        setIsTimerRunning(true);
+      }, 2000);
+    }
+  }, [currentIndex, currentQuestion, dailyProgress, dailyQuestions]);
 
   // ─── Start game ─────────────────────────────────────────────────────────────
   const handleStartGame = () => {
     setGameStarted(true);
     setIsTimerRunning(true);
     setEliminatedOptions([]);
+    setCorrectCount(0);
+    setWrongQuestionIndices([]);
+    setQuestionResults({});
     sounds.playSelect();
   };
 
@@ -162,9 +207,11 @@ export default function CodrillionApp() {
     setCurrentQuestion(dailyQuestions[0] || null);
     setLifelines({ fiftyFifty: true, aiHint: true, timeFreeze: true });
     setEliminatedOptions([]);
-    setTimeRemaining(settings.timerDuration || 90);
-    setShowVictory(false);
-    setShowGameOver(false);
+    setTimeRemaining(TIMER_DURATION);
+    setShowGameResults(false);
+    setCorrectCount(0);
+    setWrongQuestionIndices([]);
+    setQuestionResults({});
     setGameStarted(true);
     setIsTimerRunning(true);
     sounds.playSelect();
@@ -199,7 +246,7 @@ export default function CodrillionApp() {
       const res = await fetch('/api/ai-hint', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ question: currentQuestion, apiKey: settings.geminiApiKey }),
+        body: JSON.stringify({ question: currentQuestion }),
       });
       const data = await res.json();
       setAiHintText(data.hint || 'Review C fundamentals carefully.');
@@ -224,35 +271,36 @@ export default function CodrillionApp() {
   const handleAnswerSubmit = useCallback((isCorrect: boolean) => {
     setIsTimerRunning(false);
 
-    if (!isCorrect) {
-      setFailedTier(currentTier);
-      setShowGameOver(true);
-      // Save progress: they failed here
-      const updated: DailyProgress = {
-        ...dailyProgress,
-        currentIndex,
-        isComplete: false,
-        won: false,
-      };
-      setDailyProgress(updated);
-      saveDailyProgress(updated);
-      return;
+    if (isCorrect) {
+      setCorrectCount((prev) => prev + 1);
+      setQuestionResults((prev) => ({ ...prev, [currentIndex]: 'correct' }));
+    } else {
+      setWrongQuestionIndices((prev) => [...prev, currentIndex]);
+      setQuestionResults((prev) => ({ ...prev, [currentIndex]: 'wrong' }));
     }
 
     const nextIndex = currentIndex + 1;
     const updatedCompleted = [...dailyProgress.completedQuestionIds, currentQuestion?.id ?? ''];
 
     if (nextIndex >= DAILY_QUESTION_COUNT || nextIndex >= dailyQuestions.length) {
-      // Won all 8 daily questions!
+      // All questions answered — show results
+      const finalCorrect = isCorrect ? correctCount + 1 : correctCount;
       const updated: DailyProgress = {
         completedQuestionIds: updatedCompleted,
         currentIndex: nextIndex,
         isComplete: true,
-        won: true,
+        won: finalCorrect === DAILY_QUESTION_COUNT,
       };
       setDailyProgress(updated);
       saveDailyProgress(updated);
-      setShowVictory(true);
+
+      // Brief delay so user sees last answer feedback
+      setTimeout(() => {
+        setShowGameResults(true);
+        if (finalCorrect === DAILY_QUESTION_COUNT) {
+          sounds.playVictory();
+        }
+      }, 2000);
     } else {
       // Advance to next daily question
       const updated: DailyProgress = {
@@ -264,13 +312,16 @@ export default function CodrillionApp() {
       setDailyProgress(updated);
       saveDailyProgress(updated);
 
-      setCurrentIndex(nextIndex);
-      setCurrentQuestion(dailyQuestions[nextIndex]);
-      setEliminatedOptions([]);
-      setTimeRemaining(settings.timerDuration || 90);
-      setIsTimerRunning(true);
+      // Auto-continue to next question after showing answer
+      setTimeout(() => {
+        setCurrentIndex(nextIndex);
+        setCurrentQuestion(dailyQuestions[nextIndex]);
+        setEliminatedOptions([]);
+        setTimeRemaining(TIMER_DURATION);
+        setIsTimerRunning(true);
+      }, 2000);
     }
-  }, [currentIndex, currentQuestion, currentTier, dailyProgress, dailyQuestions, settings.timerDuration]);
+  }, [currentIndex, currentQuestion, correctCount, dailyProgress, dailyQuestions]);
 
   // ─── Render ─────────────────────────────────────────────────────────────────
   const isAlreadyCompleted = dailyProgress.isComplete;
@@ -280,12 +331,12 @@ export default function CodrillionApp() {
       <Header
         currentTier={currentTier}
         timeRemaining={timeRemaining}
-        timerEnabled={settings.timerEnabled}
         soundMuted={soundMuted}
         dailyCountdown={dailyCountdown}
         onToggleSound={handleToggleSound}
-        onOpenSettings={() => setShowSettings(true)}
         onRestartGame={handleRestartGame}
+        correctCount={correctCount}
+        totalAnswered={Object.keys(questionResults).length}
       />
 
       <main className="flex-1 max-w-7xl w-full mx-auto p-4 md:p-6 flex flex-col lg:flex-row gap-6 items-start">
@@ -308,21 +359,23 @@ export default function CodrillionApp() {
             {/* Progress Dots */}
             <div className="flex items-center gap-2">
               {dailyQuestions.map((q, i) => {
-                const done = i < currentIndex || dailyProgress.completedQuestionIds.includes(q.id);
-                const active = i === currentIndex && gameStarted;
+                const result = questionResults[i];
+                const active = i === currentIndex && gameStarted && !isAlreadyCompleted;
                 return (
                   <div
                     key={q.id}
                     className={`w-7 h-7 rounded-lg flex items-center justify-center text-[11px] font-black border transition-all ${
-                      done
+                      result === 'correct'
                         ? 'bg-emerald-500 border-emerald-400 text-slate-950'
+                        : result === 'wrong'
+                        ? 'bg-rose-500 border-rose-400 text-white'
                         : active
                         ? 'bg-amber-400 border-amber-300 text-slate-950 scale-110 shadow-glow-gold'
                         : 'bg-slate-800 border-slate-700 text-slate-500'
                     }`}
                     title={`Question ${i + 1}: Tier ${q.tier} - ${q.topic}`}
                   >
-                    {done ? '✓' : i + 1}
+                    {result === 'correct' ? '✓' : result === 'wrong' ? '✗' : i + 1}
                   </div>
                 );
               })}
@@ -330,7 +383,7 @@ export default function CodrillionApp() {
           </div>
 
           {/* Already Completed Today */}
-          {isAlreadyCompleted && !showVictory && (
+          {isAlreadyCompleted && !showGameResults && (
             <div className="bg-emerald-950/40 border border-emerald-500/50 rounded-2xl p-8 text-center space-y-4">
               <CheckCircle2 className="w-12 h-12 text-emerald-400 mx-auto" />
               <h2 className="text-xl font-black text-emerald-300">Daily Challenge Completed!</h2>
@@ -368,7 +421,7 @@ export default function CodrillionApp() {
                 {[
                   { label: 'Questions', value: '8' },
                   { label: 'Question Types', value: '3' },
-                  { label: 'Safe Havens', value: '2' },
+                  { label: 'Time Per Q', value: '90s' },
                   { label: 'Grand Prize', value: '$1Cr' },
                 ].map((stat) => (
                   <div key={stat.label} className="bg-slate-800/60 border border-slate-700 rounded-xl p-3 text-center">
@@ -376,6 +429,10 @@ export default function CodrillionApp() {
                     <div className="text-[10px] text-slate-400 uppercase tracking-wider">{stat.label}</div>
                   </div>
                 ))}
+              </div>
+              <div className="bg-slate-800/40 border border-slate-700/50 rounded-xl p-3 max-w-sm mx-auto text-xs text-slate-400">
+                <p className="font-bold text-slate-300 mb-1">📋 How it works:</p>
+                <p>Answer all 8 questions. Wrong answers don't end the game — your final score determines your prize level!</p>
               </div>
               <button
                 onClick={handleStartGame}
@@ -400,13 +457,21 @@ export default function CodrillionApp() {
                   onUseFiftyFifty={handleUseFiftyFifty}
                   onUseAiHint={handleUseAiHint}
                   onUseTimeFreeze={handleUseTimeFreeze}
-                  disabled={showVictory || showGameOver}
+                  disabled={showGameResults}
                 />
-                <div className="flex items-center gap-2">
-                  <span className="text-xs text-slate-400">Question</span>
-                  <span className="text-xs font-mono font-bold text-amber-400 bg-amber-500/10 px-2.5 py-1 rounded-lg border border-amber-500/20">
-                    {currentIndex + 1} / {DAILY_QUESTION_COUNT}
-                  </span>
+                <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs text-slate-400">Score</span>
+                    <span className="text-xs font-mono font-bold text-emerald-400 bg-emerald-500/10 px-2 py-1 rounded-lg border border-emerald-500/20">
+                      {correctCount}/{Object.keys(questionResults).length}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs text-slate-400">Question</span>
+                    <span className="text-xs font-mono font-bold text-amber-400 bg-amber-500/10 px-2.5 py-1 rounded-lg border border-amber-500/20">
+                      {currentIndex + 1} / {DAILY_QUESTION_COUNT}
+                    </span>
+                  </div>
                 </div>
               </div>
 
@@ -417,7 +482,7 @@ export default function CodrillionApp() {
                   question={currentQuestion as MCQQuestion}
                   eliminatedOptions={eliminatedOptions}
                   onAnswerSubmit={handleAnswerSubmit}
-                  disabled={showGameOver || showVictory}
+                  disabled={showGameResults}
                 />
               )}
               {currentQuestion.type === 'fill-blank' && (
@@ -425,16 +490,15 @@ export default function CodrillionApp() {
                   key={currentQuestion.id}
                   question={currentQuestion}
                   onAnswerSubmit={handleAnswerSubmit}
-                  disabled={showGameOver || showVictory}
+                  disabled={showGameResults}
                 />
               )}
               {currentQuestion.type === 'code-challenge' && (
                 <CodeChallengeCard
                   key={currentQuestion.id}
                   question={currentQuestion}
-                  userApiKey={settings.geminiApiKey}
                   onAnswerSubmit={handleAnswerSubmit}
-                  disabled={showGameOver || showVictory}
+                  disabled={showGameResults}
                 />
               )}
             </>
@@ -450,15 +514,12 @@ export default function CodrillionApp() {
         </section>
 
         {/* Right: Prize Ladder */}
-        <PrizeLadder currentTier={currentTier} />
+        <PrizeLadder currentTier={currentTier} correctCount={correctCount} questionResults={questionResults} />
       </main>
 
       <footer className="w-full border-t border-slate-800/80 py-4 px-6 text-center text-xs text-slate-500 bg-slate-950/40">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+        <div className="max-w-7xl mx-auto">
           <span>Codrillion &bull; 8 Daily C Questions &bull; Resets at 00:00 GMT+8</span>
-          <button onClick={() => setShowSettings(true)} className="hover:text-amber-400 transition-colors">
-            Gemini AI Settings
-          </button>
         </div>
       </footer>
 
@@ -471,23 +532,19 @@ export default function CodrillionApp() {
         onClose={() => setShowAiHint(false)}
       />
 
-      <SettingsModal
-        isOpen={showSettings}
-        onClose={() => setShowSettings(false)}
-        settings={settings}
-        onSettingsUpdated={(newSettings) => {
-          setSettings(newSettings);
-          setSoundMuted(!newSettings.soundEnabled);
-        }}
-      />
-
-      <VictoryModal isOpen={showVictory} onPlayAgain={handleRestartGame} />
-
-      <GameOverModal
-        isOpen={showGameOver}
-        failedTier={failedTier}
-        onPlayAgain={handleRestartGame}
+      <GameResultsModal
+        isOpen={showGameResults}
+        correctCount={correctCount}
+        totalCount={DAILY_QUESTION_COUNT}
+        wrongQuestionIndices={wrongQuestionIndices}
       />
     </div>
   );
+}
+
+// Inline type for LifelineState (since we removed settings imports)
+interface LifelineState {
+  fiftyFifty: boolean;
+  aiHint: boolean;
+  timeFreeze: boolean;
 }

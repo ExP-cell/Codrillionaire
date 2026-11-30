@@ -18,14 +18,12 @@ import {
 
 interface CodeChallengeCardProps {
   question: CodeChallengeQuestion;
-  userApiKey?: string;
   onAnswerSubmit: (isCorrect: boolean) => void;
   disabled?: boolean;
 }
 
 export const CodeChallengeCard: React.FC<CodeChallengeCardProps> = ({
   question,
-  userApiKey,
   onAnswerSubmit,
   disabled = false,
 }) => {
@@ -114,7 +112,7 @@ export const CodeChallengeCard: React.FC<CodeChallengeCardProps> = ({
           questionTitle: question.topic,
           problemDescription: question.problemDescription,
           rubric: question.rubric,
-          apiKey: userApiKey,
+          apiKey: undefined,
           compileResult: compRes || undefined,
         }),
       });
