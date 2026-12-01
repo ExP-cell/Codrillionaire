@@ -47,6 +47,36 @@ ___BLANK_1___ main() {
     ],
     explanation: "According to C standards (C99, C11, C17), `main()` should return `int`, and returning `0` signifies successful program execution to the OS."
   },
+  {
+    id: "t1-mcq-2",
+    tier: 1,
+    type: "mcq",
+    topic: "C Fundamentals",
+    question: "What does the `//` symbol represent in C99 and later?",
+    options: [
+      "Division operator",
+      "Bitwise OR",
+      "Single-line comment",
+      "Escape sequence"
+    ],
+    correctAnswerIndex: 2,
+    explanation: "In C99 and later, `//` begins a single-line comment. Everything after `//` on that line is ignored by the compiler."
+  },
+  {
+    id: "t1-mcq-3",
+    tier: 1,
+    type: "mcq",
+    topic: "C Fundamentals",
+    question: "Which of the following is the correct way to declare an integer variable named `count` in C?",
+    options: [
+      "integer count;",
+      "int count;",
+      "var count: int;",
+      "let count = 0;"
+    ],
+    correctAnswerIndex: 1,
+    explanation: "In C, `int count;` is the correct declaration syntax. C uses explicit type declarations without keywords like `var` or `let`."
+  },
 
   // ================= TIER 2 ($200) =================
   {
@@ -95,6 +125,36 @@ int main() {
       }
     ],
     explanation: "`scanf` requires the memory address of the variable (`&x`) and the integer format specifier (`%d`)."
+  },
+  {
+    id: "t2-mcq-2",
+    tier: 2,
+    type: "mcq",
+    topic: "Data Types",
+    question: "Which C data type is used to store a single character?",
+    options: [
+      "string",
+      "char",
+      "character",
+      "letter"
+    ],
+    correctAnswerIndex: 1,
+    explanation: "`char` stores a single character (1 byte). C does not have a built-in `string` type — strings are arrays of `char` terminated by `\\0`."
+  },
+  {
+    id: "t2-mcq-3",
+    tier: 2,
+    type: "mcq",
+    topic: "Format Specifiers",
+    question: "What format specifier is used in `printf` to print a single character?",
+    options: [
+      "%s",
+      "%d",
+      "%c",
+      "%p"
+    ],
+    correctAnswerIndex: 2,
+    explanation: "`%c` is the format specifier for a single character. `%s` is for strings, `%d` for integers, and `%p` for pointers."
   },
 
   // ================= TIER 3 ($300) =================
@@ -154,6 +214,48 @@ int main() {
     rubric: "Check for correct scanf reading, correct arithmetic formatting, and proper newline handling.",
     explanation: "Use `scanf(\"%d %d\", &a, &b)` to parse integers, then format the output with `printf`."
   },
+  {
+    id: "t3-mcq-2",
+    tier: 3,
+    type: "mcq",
+    topic: "Operators & Expressions",
+    question: "What is the result of `10 % 3` in C?",
+    options: [
+      "3",
+      "1",
+      "0",
+      "3.33"
+    ],
+    correctAnswerIndex: 1,
+    explanation: "The modulo operator `%` returns the remainder of integer division. `10 / 3 = 3` with remainder `1`, so `10 % 3 = 1`."
+  },
+  {
+    id: "t3-fib-2",
+    tier: 3,
+    type: "fill-blank",
+    topic: "Operators",
+    question: "Complete the expression to check if an integer `n` is even.",
+    templateCode: `if (n ___BLANK_1___ 2 ___BLANK_2___ 0) {
+    printf("Even");
+}`,
+    blanks: [
+      {
+        id: "b1",
+        placeholder: "operator",
+        expectedAnswer: "%",
+        acceptableAnswers: ["%"],
+        hint: "The modulo operator gives the remainder of division"
+      },
+      {
+        id: "b2",
+        placeholder: "comparison",
+        expectedAnswer: "==",
+        acceptableAnswers: ["=="],
+        hint: "Equality comparison operator"
+      }
+    ],
+    explanation: "An even number has a remainder of 0 when divided by 2: `n % 2 == 0`."
+  },
 
   // ================= TIER 4 ($500) =================
   {
@@ -195,6 +297,21 @@ int main() {
       }
     ],
     explanation: "The ternary operator in C follows the syntax: `condition ? value_if_true : value_if_false`."
+  },
+  {
+    id: "t4-mcq-2",
+    tier: 4,
+    type: "mcq",
+    topic: "Conditionals & Control Flow",
+    question: "What is the output of the following code?\n\nint x = 10;\nif (x > 5)\n    printf(\"A\");\n    printf(\"B\");",
+    options: [
+      "A",
+      "B",
+      "AB",
+      "Only A when x > 5, otherwise B"
+    ],
+    correctAnswerIndex: 2,
+    explanation: "Without braces, only `printf(\"A\")` is controlled by the `if`. `printf(\"B\")` always executes regardless of the condition. This is a common pitfall in C."
   },
 
   // ================= TIER 5 ($1,000) [SAFE HAVEN 1] =================
@@ -261,6 +378,50 @@ int main() {
     rubric: "Ensure edge case of 0! is handled (evaluates to 1), correct loop bounds, and suitable integer type.",
     explanation: "Using an accumulator initialized to 1 and looping from 1 to N computes `N!` reliably."
   },
+  {
+    id: "t5-mcq-2",
+    tier: 5,
+    type: "mcq",
+    topic: "Loops & Iteration",
+    question: "What is the output of the following code?\n\nfor (int i = 0; i < 5; i++) {\n    if (i == 3) continue;\n    printf(\"%d \", i);\n}",
+    options: [
+      "0 1 2 3 4",
+      "0 1 2 4",
+      "0 1 2",
+      "3"
+    ],
+    correctAnswerIndex: 1,
+    explanation: "The `continue` statement skips the rest of the loop body for the current iteration. When `i == 3`, `printf` is skipped, so the output is `0 1 2 4`."
+  },
+  {
+    id: "t5-fib-2",
+    tier: 5,
+    type: "fill-blank",
+    topic: "Loops",
+    question: "Complete the while loop to print numbers from 1 to 5.",
+    templateCode: `int i = 1;
+while (i ___BLANK_1___ 5) {
+    printf("%d ", i);
+    i___BLANK_2___;
+}`,
+    blanks: [
+      {
+        id: "b1",
+        placeholder: "comparison",
+        expectedAnswer: "<=",
+        acceptableAnswers: ["<="],
+        hint: "Less than or equal comparison"
+      },
+      {
+        id: "b2",
+        placeholder: "increment",
+        expectedAnswer: "++",
+        acceptableAnswers: ["++"],
+        hint: "Post-increment operator"
+      }
+    ],
+    explanation: "The loop runs while `i <= 5`, and `i++` increments `i` after each iteration."
+  },
 
   // ================= TIER 6 ($2,000) =================
   {
@@ -306,6 +467,36 @@ int main() {
       }
     ],
     explanation: "Dereferencing `*a` retrieves the value at address `a`, and `*b = temp` assigns the value into the address of `b`."
+  },
+  {
+    id: "t6-mcq-2",
+    tier: 6,
+    type: "mcq",
+    topic: "Functions & Scope",
+    question: "What is the scope of a variable declared inside a function in C?",
+    options: [
+      "Global — accessible from any function",
+      "Local — accessible only within the function",
+      "File-scoped — accessible within the same .c file",
+      "Depends on the storage class specifier"
+    ],
+    correctAnswerIndex: 1,
+    explanation: "Variables declared inside a function are local (automatic) by default. They are created when the function is called and destroyed when it returns."
+  },
+  {
+    id: "t6-mcq-3",
+    tier: 6,
+    type: "mcq",
+    topic: "Functions",
+    question: "What does the `void` keyword indicate as a function's return type?",
+    options: [
+      "The function returns NULL",
+      "The function returns 0",
+      "The function does not return a value",
+      "The function can return any type"
+    ],
+    correctAnswerIndex: 2,
+    explanation: "`void` as a return type means the function does not return a value. Attempting to return a value from a `void` function is a compiler error."
   },
 
   // ================= TIER 7 ($4,000) =================
@@ -374,6 +565,49 @@ int main() {
     rubric: "Ensure string boundary is respected and null-terminator is preserved or handled properly.",
     explanation: "Iterate from `strlen(str) - 1` down to 0, printing each character."
   },
+  {
+    id: "t7-mcq-2",
+    tier: 7,
+    type: "mcq",
+    topic: "Arrays",
+    question: "What is the index of the first element in a C array?",
+    options: [
+      "1",
+      "0",
+      "Depends on the declaration",
+      "-1"
+    ],
+    correctAnswerIndex: 1,
+    explanation: "C arrays are zero-indexed. The first element is at index 0, the second at index 1, and so on."
+  },
+  {
+    id: "t7-fib-2",
+    tier: 7,
+    type: "fill-blank",
+    topic: "Strings",
+    question: "Complete the code to find the length of a string without using `strlen()`.",
+    templateCode: `int length = 0;
+while (str[___BLANK_1___] != '___BLANK_2___') {
+    length++;
+}`,
+    blanks: [
+      {
+        id: "b1",
+        placeholder: "index variable",
+        expectedAnswer: "length",
+        acceptableAnswers: ["length"],
+        hint: "Use the counter variable as the index"
+      },
+      {
+        id: "b2",
+        placeholder: "terminator",
+        expectedAnswer: "\\0",
+        acceptableAnswers: ["\\0"],
+        hint: "The null terminator character"
+      }
+    ],
+    explanation: "Walk through the string one character at a time until you hit the null terminator `\\0`. The counter gives the length."
+  },
 
   // ================= TIER 8 ($8,000) =================
   {
@@ -416,6 +650,21 @@ int val = ___BLANK_1___(arr + ___BLANK_2___);`,
       }
     ],
     explanation: "In C, `arr[i]` is strictly equivalent to `*(arr + i)`. The 3rd element is at index 2."
+  },
+  {
+    id: "t8-mcq-2",
+    tier: 8,
+    type: "mcq",
+    topic: "Pointers",
+    question: "What does the `&` operator do when placed before a variable name?",
+    options: [
+      "Performs bitwise AND",
+      "Dereferences a pointer",
+      "Returns the memory address of the variable",
+      "Declares a reference variable"
+    ],
+    correctAnswerIndex: 2,
+    explanation: "The unary `&` operator returns the memory address of its operand. This is essential when passing variables to functions like `scanf()`."
   },
 
   // ================= TIER 9 ($16,000) =================
@@ -481,6 +730,46 @@ int main() {
     rubric: "Ensure correct modulo condition `val % 2 == 0` and proper looping.",
     explanation: "Read `n`, iterate `n` times reading each number and increment the respective counter."
   },
+  {
+    id: "t9-mcq-2",
+    tier: 9,
+    type: "mcq",
+    topic: "Type Casting",
+    question: "What is the output of `printf(\"%d\", (int)3.9);` in C?",
+    options: [
+      "4",
+      "3",
+      "3.9",
+      "Compilation error"
+    ],
+    correctAnswerIndex: 1,
+    explanation: "Casting a float/double to `int` truncates the decimal part (rounds toward zero). So `(int)3.9` evaluates to `3`."
+  },
+  {
+    id: "t9-fib-2",
+    tier: 9,
+    type: "fill-blank",
+    topic: "Sizeof Operator",
+    question: "Complete the code to dynamically allocate memory for `n` integers.",
+    templateCode: `int *arr = (int *)___BLANK_1___(___BLANK_2___ * sizeof(int));`,
+    blanks: [
+      {
+        id: "b1",
+        placeholder: "allocation function",
+        expectedAnswer: "malloc",
+        acceptableAnswers: ["malloc"],
+        hint: "Memory ALLOCation function from stdlib.h"
+      },
+      {
+        id: "b2",
+        placeholder: "count variable",
+        expectedAnswer: "n",
+        acceptableAnswers: ["n"],
+        hint: "The variable holding the number of elements"
+      }
+    ],
+    explanation: "`malloc(n * sizeof(int))` allocates enough contiguous memory for `n` integers on the heap."
+  },
 
   // ================= TIER 10 ($32,000) [SAFE HAVEN 2] =================
   {
@@ -526,6 +815,21 @@ if (arr != NULL) {
       }
     ],
     explanation: "`sizeof(int)` gives the byte requirement per element, and `free(arr)` deallocates the heap memory."
+  },
+  {
+    id: "t10-mcq-2",
+    tier: 10,
+    type: "mcq",
+    topic: "Dynamic Memory",
+    question: "What is the difference between `malloc()` and `calloc()`?",
+    options: [
+      "`calloc()` is faster than `malloc()`",
+      "`calloc()` initializes memory to zero, `malloc()` does not",
+      "`malloc()` works on the stack, `calloc()` on the heap",
+      "There is no difference"
+    ],
+    correctAnswerIndex: 1,
+    explanation: "`calloc(n, size)` allocates memory for `n` elements of `size` bytes each and initializes all bytes to zero. `malloc(size)` allocates but does not initialize."
   },
 
   // ================= TIER 11 ($64,000) =================
@@ -596,6 +900,21 @@ int main() {
     rubric: "Check for correct struct member assignment and absolute value calculation.",
     explanation: "Using `abs(p1.x - p2.x) + abs(p1.y - p2.y)` accurately computes Manhattan distance."
   },
+  {
+    id: "t11-mcq-2",
+    tier: 11,
+    type: "mcq",
+    topic: "Structures",
+    question: "What is a `union` in C?",
+    options: [
+      "A collection of variables where each has its own memory",
+      "A data type where all members share the same memory location",
+      "An alias for a struct",
+      "A type-safe container like a class"
+    ],
+    correctAnswerIndex: 1,
+    explanation: "In a `union`, all members share the same memory location. The size of a union is the size of its largest member. Only one member can hold a value at a time."
+  },
 
   // ================= TIER 12 ($125,000) =================
   {
@@ -631,6 +950,50 @@ ptr = ___BLANK_1___;`,
       }
     ],
     explanation: "Setting `ptr = NULL` ensures that any subsequent inadvertent dereference will immediately segfault safely rather than corrupting arbitrary memory."
+  },
+  {
+    id: "t12-mcq-2",
+    tier: 12,
+    type: "mcq",
+    topic: "Memory Management",
+    question: "What is a memory leak in C?",
+    options: [
+      "Accessing memory out of array bounds",
+      "Allocating memory with malloc but never freeing it",
+      "Using a pointer after it has been freed",
+      "Writing to read-only memory"
+    ],
+    correctAnswerIndex: 1,
+    explanation: "A memory leak occurs when dynamically allocated memory (`malloc`/`calloc`/`realloc`) is never freed. Over time, this can exhaust available memory."
+  },
+  {
+    id: "t12-fib-2",
+    tier: 12,
+    type: "fill-blank",
+    topic: "File I/O",
+    question: "Complete the code to open a file for reading and check if it opened successfully.",
+    templateCode: `FILE *fp = ___BLANK_1___("data.txt", "r");
+if (fp == ___BLANK_2___) {
+    printf("Error opening file\\n");
+    return 1;
+}`,
+    blanks: [
+      {
+        id: "b1",
+        placeholder: "file open function",
+        expectedAnswer: "fopen",
+        acceptableAnswers: ["fopen"],
+        hint: "Standard C function to open a file"
+      },
+      {
+        id: "b2",
+        placeholder: "null check",
+        expectedAnswer: "NULL",
+        acceptableAnswers: ["NULL"],
+        hint: "What fopen returns on failure"
+      }
+    ],
+    explanation: "`fopen()` returns `NULL` if the file cannot be opened. Always check the return value before using the file pointer."
   },
 
   // ================= TIER 13 ($250,000) =================
@@ -702,6 +1065,48 @@ int main() {
     rubric: "Verify correct handling of 0 (not power of 2) and bitwise trick `(n & (n - 1)) == 0`.",
     explanation: "In binary, subtracting 1 from a power of 2 flips all bits from the least significant bit up to the set bit. Thus `n & (n - 1) == 0` for all powers of 2."
   },
+  {
+    id: "t13-mcq-2",
+    tier: 13,
+    type: "mcq",
+    topic: "Preprocessor",
+    question: "What does `#include` do in a C program?",
+    options: [
+      "Imports a module like Python's import statement",
+      "Textually inserts the contents of the specified file at that point",
+      "Links a shared library at runtime",
+      "Declares function prototypes automatically"
+    ],
+    correctAnswerIndex: 1,
+    explanation: "`#include` is a preprocessor directive that textually copies the entire contents of the specified header file into the source file before compilation."
+  },
+  {
+    id: "t13-fib-2",
+    tier: 13,
+    type: "fill-blank",
+    topic: "Bitwise Operations",
+    question: "Complete the expression to check if the 3rd bit (bit index 2) of an integer `x` is set.",
+    templateCode: `if (x ___BLANK_1___ (1 ___BLANK_2___ 2)) {
+    printf("Bit 2 is set\\n");
+}`,
+    blanks: [
+      {
+        id: "b1",
+        placeholder: "bitwise operator",
+        expectedAnswer: "&",
+        acceptableAnswers: ["&"],
+        hint: "Bitwise AND operator to mask a specific bit"
+      },
+      {
+        id: "b2",
+        placeholder: "shift operator",
+        expectedAnswer: "<<",
+        acceptableAnswers: ["<<"],
+        hint: "Left shift operator to create a bitmask"
+      }
+    ],
+    explanation: "`x & (1 << 2)` creates a mask with only bit 2 set, then ANDs it with `x`. If the result is non-zero, bit 2 is set."
+  },
 
   // ================= TIER 14 ($500,000) =================
   {
@@ -747,6 +1152,21 @@ while (curr ___BLANK_1___ NULL) {
       }
     ],
     explanation: "Loop while `curr != NULL`, advancing each iteration with `curr = curr->next`."
+  },
+  {
+    id: "t14-mcq-2",
+    tier: 14,
+    type: "mcq",
+    topic: "Recursion",
+    question: "What happens if a recursive function in C does not have a base case?",
+    options: [
+      "It returns 0 by default",
+      "It enters an infinite recursion and eventually causes a stack overflow",
+      "The compiler automatically adds a base case",
+      "It terminates after 1000 iterations"
+    ],
+    correctAnswerIndex: 1,
+    explanation: "Without a base case, a recursive function calls itself indefinitely. Each call uses stack space, eventually exhausting the stack and causing a stack overflow crash."
   },
 
   // ================= TIER 15 ($1 CODRILLION!) =================
@@ -849,5 +1269,20 @@ int main() {
     ],
     correctAnswerIndex: 1,
     explanation: "Under ISO C standard rules, modifying a scalar object more than once between two sequence points (or unsequenced in C11/C17) results in Undefined Behavior (UB). The compiler can generate arbitrary machine code."
-  }
+  },
+  {
+    id: "t15-mcq-2",
+    tier: 15,
+    type: "mcq",
+    topic: "CODRILLION GRANDMASTER: volatile & Optimization",
+    question: "What is the purpose of the `volatile` keyword in C?",
+    options: [
+      "Makes the variable constant and read-only",
+      "Tells the compiler the variable may change at any time and should not be optimized away",
+      "Allocates the variable on the heap instead of the stack",
+      "Makes the variable thread-safe"
+    ],
+    correctAnswerIndex: 1,
+    explanation: "The `volatile` qualifier tells the compiler that a variable's value may change unexpectedly (e.g., hardware registers, signal handlers, or memory-mapped I/O) and must not be optimized away or cached in a register."
+  },
 ];

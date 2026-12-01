@@ -1,27 +1,27 @@
 import React from 'react';
-import { Volume2, VolumeX, Settings, RotateCcw, Clock, ShieldCheck, Crown, CalendarDays } from 'lucide-react';
+import { Volume2, VolumeX, RotateCcw, Clock, ShieldCheck, Crown, CalendarDays, CheckCircle2 } from 'lucide-react';
 import { PRIZE_LADDER } from '@/types/game';
 
 interface HeaderProps {
   currentTier: number;
   timeRemaining: number;
-  timerEnabled: boolean;
   soundMuted: boolean;
-  dailyCountdown: string; // e.g. "12:34:56 until reset"
+  dailyCountdown: string;
   onToggleSound: () => void;
-  onOpenSettings: () => void;
   onRestartGame: () => void;
+  correctCount: number;
+  totalAnswered: number;
 }
 
 export const Header: React.FC<HeaderProps> = ({
   currentTier,
   timeRemaining,
-  timerEnabled,
   soundMuted,
   dailyCountdown,
   onToggleSound,
-  onOpenSettings,
   onRestartGame,
+  correctCount,
+  totalAnswered,
 }) => {
   const currentPrize = PRIZE_LADDER.find((p) => p.tier === currentTier) || PRIZE_LADDER[0];
 
@@ -54,6 +54,14 @@ export const Header: React.FC<HeaderProps> = ({
             <span className="font-mono text-purple-300">{dailyCountdown}</span>
           </div>
 
+          {/* Score indicator */}
+          {totalAnswered > 0 && (
+            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800">
+              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+              <span className="text-xs font-mono font-bold text-emerald-400">{correctCount}/{totalAnswered}</span>
+            </div>
+          )}
+
           {/* Active Prize Ladder indicator */}
           <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800">
             <div className="text-right">
@@ -69,31 +77,21 @@ export const Header: React.FC<HeaderProps> = ({
             ) : null}
           </div>
 
-          {/* Timer */}
-          {timerEnabled && (
-            <div
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border font-mono font-bold text-sm transition-all ${
-                timeRemaining <= 15
-                  ? 'bg-red-950/80 border-red-500 text-red-400 animate-pulse'
-                  : 'bg-slate-900 border-slate-800 text-slate-200'
-              }`}
-            >
-              <Clock className={`w-4 h-4 ${timeRemaining <= 15 ? 'text-red-400' : 'text-cyan-400'}`} />
-              <span>{timeRemaining}s</span>
-            </div>
-          )}
+          {/* Timer (always shown) */}
+          <div
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border font-mono font-bold text-sm transition-all ${
+              timeRemaining <= 15
+                ? 'bg-red-950/80 border-red-500 text-red-400 animate-pulse'
+                : 'bg-slate-900 border-slate-800 text-slate-200'
+            }`}
+          >
+            <Clock className={`w-4 h-4 ${timeRemaining <= 15 ? 'text-red-400' : 'text-cyan-400'}`} />
+            <span>{timeRemaining}s</span>
+          </div>
         </div>
 
         {/* Action Controls */}
         <div className="flex items-center gap-1 sm:gap-2">
-          <button
-            onClick={onOpenSettings}
-            className="p-2 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 hover:border-amber-500 text-slate-300 hover:text-amber-400 transition-all"
-            title="Game & AI Settings"
-          >
-            <Settings className="w-4 h-4" />
-          </button>
-
           <button
             onClick={onToggleSound}
             className="p-2 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 hover:border-slate-500 text-slate-300 hover:text-slate-100 transition-all"
